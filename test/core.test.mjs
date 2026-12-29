@@ -13,3 +13,31 @@ test('failed tx still dated but explicitly flagged',()=>{let tx=extract(payload(
 test('small address requests one page',async()=>{let calls=0;let x=await fetchHistory(addr,{fetcher:async()=>{calls++;return {ok:true,json:async()=>payload(rows)};}});assert.equal(calls,1);assert.equal(x.observedCount,3);assert.equal(x.sampled,false);});
 test('busy address requests recent sample and marks partial coverage',async()=>{const early=Array.from({length:100},(_,i)=>raw(i+1,'2017-12-01T00:00:00Z'));let calls=[];let x=await fetchHistory(addr,{fetcher:async(url)=>{const s=new URL(url).searchParams.get('sort');calls.push(s);return{ok:true,json:async()=>payload(s==='asc'?early:[raw(1000,'2026-01-01T00:00:00Z')])};}});assert.deepEqual(calls,['asc','desc']);assert.equal(x.observedCount,101);assert.equal(x.sampled,true);});
 test('rate limit not a zero result',async()=>{await assert.rejects(fetchHistory(addr,{fetcher:async()=>({ok:false,status:429})}),/rate limited/);});
+
+import {CHAINS,chainFor,txLink,fetchNetworks,combineHistories} from '../docs/core.mjs';
+test('selected chain determines API, links and optional key',()=>{
+ assert.equal(CHAINS.length,9);assert.match(queryURL(addr,'asc',1,43114),/evm\/43114/);
+ assert.equal(new URL(queryURL(addr,'asc',1,324)).hostname,'block-explorer-api.mainnet.zksync.io');
+ assert.throws(()=>queryURL(addr,'asc',1,8453),/key required/);
+ assert.equal(new URL(queryURL(addr,'asc',1,8453,'test-key')).searchParams.get('chainid'),'8453');
+ assert.equal(txLink({chainId:8453,hash:hash(1)}),'https://basescan.org/tx/'+hash(1));
+});
+test('network scan dates across chains, preserves duplicate hashes on distinct chains, and distinguishes errors',async()=>{
+ const r=await fetchNetworks(addr,{ids:[1,43114,5000,324,8453],spacing:0,fetcher:async url=>{
+  if(url.includes('5000'))return {ok:false,status:503};
+  if(url.includes('43114'))return {ok:true,json:async()=>payload([raw(1,'2021-01-01')])};
+  if(url.includes('zksync'))return {ok:true,json:async()=>payload([])};
+  return {ok:true,json:async()=>payload([raw(1,'2017-01-01')])};
+ }});
+ assert.deepEqual(r.reports.map(x=>x.state),['ok','ok','error','empty','key']);
+ assert.equal(r.result.oldest.year,2017);assert.equal(r.result.observedCount,2);assert.equal(r.result.activeChains,2);assert.equal(r.result.partial,true);
+});
+test('all no-history returns null, never a fictional passport',async()=>{
+ const r=await fetchNetworks(addr,{ids:[1,324],spacing:0,fetcher:async()=>({ok:true,json:async()=>payload([])})});
+ assert.equal(r.result,null);assert.deepEqual(r.reports.map(x=>x.state),['empty','empty']);
+});
+test('missing latest page preserves first evidence and flags partial scan',async()=>{
+ const early=Array.from({length:100},(_,i)=>raw(i+1,'2017-12-01T00:00:00Z'));
+ const r=await fetchNetworks(addr,{ids:[1],spacing:0,fetcher:async url=>url.includes('sort=asc')?{ok:true,json:async()=>payload(early)}:{ok:false,status:503}});
+ assert.equal(r.result.oldest.year,2017);assert.equal(r.result.partial,true);
+});
