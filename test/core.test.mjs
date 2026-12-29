@@ -41,3 +41,19 @@ test('missing latest page preserves first evidence and flags partial scan',async
  const r=await fetchNetworks(addr,{ids:[1],spacing:0,fetcher:async url=>url.includes('sort=asc')?{ok:true,json:async()=>payload(early)}:{ok:false,status:503}});
  assert.equal(r.result.oldest.year,2017);assert.equal(r.result.partial,true);
 });
+
+test('local timeout on latest page preserves verified earliest rows',async()=>{
+ const early=Array.from({length:100},(_,i)=>raw(i+1,'2017-12-01T00:00:00Z'));
+ const r=await fetchNetworks(addr,{ids:[1],spacing:0,timeout:30,fetcher:async(url,{signal})=>{
+  if(url.includes('sort=asc'))return {ok:true,json:async()=>payload(early)};
+  return new Promise((resolve,reject)=>{if(signal.aborted)reject(new DOMException('Aborted','AbortError'));else signal.addEventListener('abort',()=>reject(new DOMException('Aborted','AbortError')),{once:true});});
+ }});
+ assert.equal(r.result.oldest.year,2017);assert.equal(r.result.observedCount,100);assert.equal(r.result.partial,true);assert.equal(r.reports[0].state,'ok');assert.equal(r.reports[0].history.latestUnavailable,true);
+});
+test('explicit cancellation still cancels the entire network scan',async()=>{
+ const controller=new AbortController();const early=Array.from({length:100},(_,i)=>raw(i+1,'2017-12-01T00:00:00Z'));
+ await assert.rejects(fetchNetworks(addr,{ids:[1],spacing:0,signal:controller.signal,fetcher:async url=>{
+  if(url.includes('sort=asc'))return {ok:true,json:async()=>payload(early)};
+  controller.abort();throw new DOMException('Aborted','AbortError');
+ }}),{name:'AbortError'});
+});

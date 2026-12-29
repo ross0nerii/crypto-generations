@@ -1,5 +1,5 @@
 import {ERAS} from './eras.mjs';
-import {fetchNetworks,validAddress,SAMPLE_ADDRESS,CHAINS,chainFor,txLink,formatDate} from './core.mjs?v=3';
+import {fetchNetworks,validAddress,SAMPLE_ADDRESS,CHAINS,chainFor,txLink,formatDate} from './core.mjs?v=4';
 const $=id=>document.getElementById(id); let lang='en',record=null,activeRequest=null,requestVersion=0,latestReports=[];
 const jp={archive:'アーカイブ',passport:'パスポート',eyebrow:'生きたアーカイブ / マルチチェーン',heroTitle:'すべての<br>ウォレットに<br><em>物語がある。</em>',heroDescription:'最初のブロックから次の時代へ。あなたのアドレスが歴史に登場した時代を調べ、ネットワークを形づくった出来事を巡りましょう。',discover:'自分の世代を調べる →',museum:'ミュージアムを探索 ↓',meta:'8つの時代 / マルチチェーン / 無限の物語',passportTag:'01 / 個人の記録',passportTitle:'オンチェーン・パスポート。',passportDesc:'EVMの公開アドレスを入力してください。複数のチェーンの通常取引を調べます。接続、署名、残高は不要です。',walletLabel:'EVM アドレス',scan:'時代を調べる →',privacy:'公開アドレスのみ。選択されたエクスプローラーに直接送信され、保存されません。',sample:'公開サンプルを試す →',generationTag:'あなたの世代',verify:'最初の取引を確認 →',first:'最初の確認取引',last:'最新の確認取引',observed:'確認した取引数',years:'取引を確認した年数',proof:'取引の証拠',cardLabel:'コレクション / パスポート',hide:'アドレスを非表示',download:'PNG保存 ↓',share:'シェア →',shareHint:'シェアは任意です。フォローや投稿は必要ありません。',archiveTag:'02 / 公開の記録',archiveTitle:'8つの時代。<br>進化する1つのネットワーク。',archiveDesc:'Ethereumの最初のブロックから今日まで。歴史の出来事は一次資料から、個人の記録は取引の証拠から表示します。',endTag:'アーカイブは開かれている',endTitle:'次の物語は<br>まだ書かれていない。',endAction:'あなたの時代を調べる →',networks:'検索するネットワーク',selectAll:'利用可能な全てを選択',extended:'APIキーで他のネットワークを追加',keyNote:'任意のEtherscan APIキーを入力してください。一部は有料プランが必要です。キーはこのページからEtherscanにのみ送信されます。',keyLabel:'ETHERSCAN APIキー（秘密鍵ではありません）',footer:'独立プロジェクト · マルチチェーンのみ · 投資助言ではありません'};
 const original=new Map([...document.querySelectorAll('[data-i]')].map(e=>[e,e.innerHTML]));
@@ -24,7 +24,7 @@ function renderReports(reports){
  for(const r of reports){
   const row=el('div','chain-row');row.dataset.state=r.state;row.append(el('strong','',r.chain.name));
   const content=el('span','');
-  if(r.state==='ok'){const a=el('a','',formatDate(r.history.oldest.timestamp,lang==='ja'?'ja-JP':'en-US'));a.href=txLink(r.history.oldest);a.target='_blank';a.rel='noopener noreferrer';content.append(a);}
+  if(r.state==='ok'){const a=el('a','',formatDate(r.history.oldest.timestamp,lang==='ja'?'ja-JP':'en-US'));a.href=txLink(r.history.oldest);a.target='_blank';a.rel='noopener noreferrer';content.append(a);if(r.history.latestUnavailable)content.append(el('span','partial-note',tr(' · latest unavailable',' · 最新取引は未確認')));}
   else content.textContent=({pending:tr('Scanning…','検索中…'),empty:tr('No normal tx found','通常取引なし'),key:tr('API key needed','APIキーが必要'),error:tr('Unavailable · retry','取得できません')})[r.state]||'—';
   if(r.message)content.title=r.message;row.append(content);root.append(row);
  }

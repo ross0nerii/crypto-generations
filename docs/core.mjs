@@ -45,12 +45,12 @@ export function summarize(first,last,address){
 }
 export async function fetchHistory(address,{signal,fetcher=fetch,chainId=1,key='',beforeRequest=async()=>{}}={}){
  if(!validAddress(address))throw Error('Enter a valid Ethereum address.');
- async function request(sort){await beforeRequest();const r=await fetcher(queryURL(address,sort,LIMIT,chainId,key),{signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error(r.status===429?'The explorer is rate limited. Try again in a minute.':'The explorer is temporarily unavailable.');return extract(await r.json(),address,chainId);}
+ async function request(sort){await beforeRequest();if(signal?.aborted)throw new DOMException('Aborted','AbortError');const r=await fetcher(queryURL(address,sort,LIMIT,chainId,key),{signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error(r.status===429?'The explorer is rate limited. Try again in a minute.':'The explorer is temporarily unavailable.');return extract(await r.json(),address,chainId);}
  const first=await request('asc');
  if(first.length<LIMIT)return summarize(first,[],address); // earliest page complete according to API
  try{const last=await request('desc');
  if(!last.length)throw Error('The explorer returned inconsistent data. Please retry.');
- return summarize(first,last,address);}catch(e){if(signal?.aborted)throw e;return {...summarize(first,[],address),latestUnavailable:true};}
+ return summarize(first,last,address);}catch(e){return {...summarize(first,[],address),latestUnavailable:true};}
 }
 export const formatDate = (timestamp,locale='en-US')=>new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',day:'numeric',timeZone:'UTC'}).format(new Date(timestamp));
 
@@ -83,7 +83,7 @@ export async function fetchNetworks(address,{ids=CHAINS.filter(c=>!c.requiresKey
   const timer=setTimeout(abort,timeout);
   try{
    const history=await fetchHistory(address,{signal:localSignal,fetcher,chainId:chain.id,key,beforeRequest:()=>waitForSlot(chain.source)});
-   report.history=history;report.state=history?'ok':'empty';
+   report.history=history;report.state=history?'ok':'empty';if(history?.latestUnavailable)report.message='Earliest sample verified; latest page unavailable';
   }catch(e){report.state='error';report.message=localSignal.aborted?'Request timed out':e instanceof TypeError?'Network unavailable':e.message;}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
   onProgress(reports.slice());
