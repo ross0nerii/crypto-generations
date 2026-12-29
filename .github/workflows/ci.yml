@@ -10,3 +10,11 @@ jobs:
           node-version: '24'
       - run: npm test
       - run: node --check docs/app.mjs
+      - name: Install browser test dependency
+        run: npm install --no-save --package-lock=false playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify responsive UI and passport export
+        run: |
+          python3 -m http.server 8080 -d docs &
+          for i in {1..15}; do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          node e2e/browser.mjs

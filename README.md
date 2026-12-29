@@ -9,7 +9,7 @@
 - Eight curated historical chapters, 2015–present, with primary-source links and original programmatic illustrations.
 - Public Ethereum mainnet address lookup with the documented [Routescan keyless API](https://docs.routescan.io/getting-started/get-started), no wallet connection, no signature, no signup.
 - First and most recent observed normal transactions, transaction evidence links, and observed activity by era. Each point of personal evidence is linked to Etherscan.
-- Download a personalized 1200×900 PNG passport. Address hidden by default. Share via native OS sharing when supported or an X post composer. No gated engagement.
+- Download a personalized 1200×900 PNG passport with a distinct geometric emblem for each period. Address hidden by default. Share via native OS sharing when supported or an X post composer. No gated engagement.
 - English and Japanese user-facing text (primary-source event titles and PNG cards remain English); mobile layout; reduced-motion support; keyboard focus; errors and no-history states.
 
 ## Run locally
@@ -26,7 +26,7 @@ Deploy `docs/` to GitHub Pages (Settings → Pages → deploy from main /docs) o
 
 ## Methodology and limitations
 
-The first page of normal transactions is requested in ascending order (up to 100). If it is full, the latest 100 are also requested in descending order; duplicates are removed by transaction hash. The earliest observed normal transaction determines the address's generation. This does **not** establish when a wallet was created, identity or ownership, continuity of activity, proof of participation in ICOs/airdrops, portfolio performance, or transactions on other chains. Incoming and unsuccessful normal transactions can establish observed activity. ERC-20-only transfers, internal transfers, and other chains are not included. Missing middle years on active addresses are labelled as such; observed counts are not lifetime totals. No-history and provider errors are separate states. The public explorer's keyless quota and indexing coverage are external dependencies; high-traffic deployment needs a properly provisioned backend/indexer with provider permission, caching and monitoring. No secret should be committed to this static frontend. No analytics, account creation or address storage are implemented; entered addresses are sent directly to Routescan, which has its own data handling.
+The first page of normal transactions is requested in ascending order (up to 100). If it is full, the latest 100 are also requested in descending order; duplicates are removed by transaction hash. The earliest observed normal transaction determines the address's generation. This does **not** establish when a wallet was created, identity or ownership, continuity of activity, proof of participation in ICOs/airdrops, portfolio performance, or transactions on other chains. Incoming and unsuccessful normal transactions can establish observed activity. ERC-20-only transfers, internal transfers, and other chains are not included. Missing middle years on active addresses are labelled as such; observed counts are not lifetime totals. No-history and provider errors are separate states. The public explorer's keyless quota and indexing coverage are external dependencies; high-traffic deployment needs a properly provisioned backend/indexer with provider permission, caching and monitoring. The documented keyless budget is 2 requests/second and 10,000 calls/day per IP; visitors use their own IPs, but upstream service reliability and limits still apply. The site has not been stress-tested for viral-scale traffic. No secret should be committed to this static frontend. No analytics, account creation or address storage are implemented; entered addresses are sent directly to Routescan, which has its own data handling.
 
 ## Design comparison / direction
 
@@ -40,6 +40,6 @@ These are design references, not an assertion of equal awards, production scale 
 
 ## Structure
 
-`docs/index.html` — semantic UI; `style.css` — layout and original visual system; `eras.mjs` — cited content; `core.mjs` — provider client and deterministic classification; `app.mjs` — interaction, visual rendering, localization and PNG export; `test/core.test.mjs` — data, error, boundary and sample tests. GitHub Actions checks automated tests on pushes and PRs.
+`docs/index.html` — semantic UI; `style.css` — layout and original visual system; `eras.mjs` — cited content; `core.mjs` — provider client and deterministic classification; `app.mjs` — interaction, visual rendering, localization and PNG export; `test/core.test.mjs` — data, error, boundary and sample tests. GitHub Actions checks automated tests and mocked-provider browser flows at desktop and mobile widths on pushes and PRs. The browser test is separate from the live provider check.
 
 Personal portfolio project. Not affiliated with Ethereum Foundation, Routescan, Spotify, Getty, or the British Museum. No investment advice.
